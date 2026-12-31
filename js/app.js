@@ -320,14 +320,20 @@ function leave() {
   exit();
 }
 
+/** Written outside the template, so a ticking clock never redraws the question. */
+function paintClock() {
+  const el = $('#clock');
+  if (!el || !deadline) return;
+  const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  if (el.textContent !== String(left)) { el.textContent = left; el.parentElement.classList.toggle('is-low', left <= 10); }
+}
+
 function onTick() {
   if (!code) return;
   if (amHost()) hostTick();
   const box = $('#answer');
   if (S?.phase === 'answer' && deadline) {
-    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-    const el = $('#clock');
-    if (el && el.textContent !== String(left)) { el.textContent = left; el.parentElement.classList.toggle('is-low', left <= 10); }
+    paintClock();
     if (Date.now() >= deadline && box?.value.trim()) lockIn(box.value);
   }
   // These two notices depend on the clock, not on a message, so redraw when either flips.
@@ -403,6 +409,7 @@ function drawRoom() {
     if (S) speak();
     if (S?.phase === 'answer' && matchMedia('(hover: hover)').matches) $('#answer')?.focus();
   }
+  paintClock();
   put('#under', S?.phase === 'answer' ? drawProgress() : '');
   put('#herd', S ? drawHerd() : '');
 }
